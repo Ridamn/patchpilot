@@ -2,32 +2,54 @@ interface Props {
   title: string;
   diff: string | null;
   emptyText: string;
+  highlighted?: boolean;
 }
 
-export function DiffViewer({ title, diff, emptyText }: Props) {
+export function DiffViewer({ title, diff, emptyText, highlighted = false }: Props) {
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-900/50 overflow-hidden">
-      <div className="border-b border-slate-800 bg-slate-900 px-4 py-2.5 text-xs font-semibold text-slate-200">
-        {title}
+    <div
+      className={`card-code-dark overflow-hidden rounded-[22px] transition-all duration-300 ${
+        highlighted ? "ring-2 ring-[#FAD673]/70" : ""
+      }`}
+    >
+      {/* Subtle Top Header Bar */}
+      <div className="flex items-center justify-between border-b border-white/[0.07] bg-[#2C2C2E] px-4 py-3">
+        <span className="text-[13px] font-semibold tracking-tight text-zinc-100">
+          {title}
+        </span>
+        {diff && (
+          <span className="font-mono text-[10.5px] text-zinc-400">
+            unified diff
+          </span>
+        )}
       </div>
+
       {!diff ? (
-        <div className="p-4 text-xs text-slate-500">{emptyText}</div>
+        <div className="p-4 font-mono text-[12.5px] text-zinc-400">{emptyText}</div>
       ) : (
-        <pre className="max-h-80 overflow-auto p-4 font-mono text-xs leading-relaxed">
+        <pre className="code-scroll max-h-72 overflow-auto py-3 font-mono text-[12.5px] leading-[1.6]">
           {diff.split("\n").map((line, i) => {
-            let lineClass = "text-slate-300";
+            let rowClass = "px-4 text-zinc-300";
+
             if (line.startsWith("+") && !line.startsWith("+++")) {
-              lineClass = "bg-emerald-950/50 text-emerald-300 block px-1";
+              rowClass = "bg-[#22C55E]/[0.18] px-4 text-emerald-300";
             } else if (line.startsWith("-") && !line.startsWith("---")) {
-              lineClass = "bg-rose-950/50 text-rose-300 block px-1";
+              rowClass = "bg-[#EF4444]/[0.18] px-4 text-rose-300";
             } else if (line.startsWith("@@")) {
-              lineClass = "text-sky-400 block";
+              rowClass = "px-4 text-sky-400";
+            } else if (
+              line.startsWith("diff --git") ||
+              line.startsWith("index ") ||
+              line.startsWith("---") ||
+              line.startsWith("+++")
+            ) {
+              rowClass = "px-4 text-zinc-400";
             }
+
             return (
-              <span key={i} className={lineClass}>
-                {line}
-                {"\n"}
-              </span>
+              <div key={i} className={`whitespace-pre ${rowClass}`}>
+                {line || " "}
+              </div>
             );
           })}
         </pre>

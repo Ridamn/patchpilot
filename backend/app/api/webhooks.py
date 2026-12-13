@@ -1,8 +1,10 @@
 import hashlib
 import hmac
+import json
 import logging
 import uuid
 from typing import Any
+from urllib.parse import parse_qs
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
 from pydantic import BaseModel
@@ -71,7 +73,13 @@ async def github_webhook(
             message=f"Event '{x_github_event}' is not handled.",
         )
 
-    payload: dict[str, Any] = await request.json()
+    content_type = request.headers.get("content-type", "")
+    if "application/x-www-form-urlencoded" in content_type or raw_body.startswith(b"payload="):
+        form_data = parse_qs(raw_body.decode("utf-8"))
+        payload_str = form_data.get("payload", ["{}"])[0]
+        payload: dict[str, Any] = json.loads(payload_str)
+    else:
+        payload = json.loads(raw_body.decode("utf-8"))
     action = payload.get("action")
 
     if action not in {"opened", "synchronize"}:
